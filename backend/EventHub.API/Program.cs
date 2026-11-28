@@ -1,8 +1,33 @@
+using EventHub.API.Data;
+using EventHub.API.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container
+// 1. Configure Entity Framework Core with SQL Server LocalDB
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+builder.Services.AddDbContext<EventHubDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+// 2. Configure ASP.NET Core Identity for User & Role Management
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    // Secure yet beginner-friendly password rules
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredLength = 6;
+    options.User.RequireUniqueEmail = true;
+})
+.AddEntityFrameworkStores<EventHubDbContext>()
+.AddDefaultTokenProviders();
+
+// 3. Add Controllers & Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -15,7 +40,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// Configure CORS for React frontend (Vite default dev server: localhost:5173)
+// 4. Configure CORS for React frontend (Vite default dev server: localhost:5173)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -28,7 +53,10 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
+// 5. Seed Database Roles & Initial Master Data
+await DbInitializer.SeedAsync(app.Services);
+
+// 6. Configure HTTP pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -43,6 +71,7 @@ app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
