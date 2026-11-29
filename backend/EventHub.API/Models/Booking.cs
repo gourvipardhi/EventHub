@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace EventHub.API.Models;
@@ -30,4 +31,10 @@ public class Booking
 
     [MaxLength(500)]
     public string? CancellationReason { get; set; }
+
+    // Prevent duplicate automatic event reminders
+    public DateTime? ReminderSentAt { get; set; }
+
+    // Record actual participant attendance
+    public DateTime? AttendedAt { get; set; }
 }

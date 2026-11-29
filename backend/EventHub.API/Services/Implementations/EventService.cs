@@ -10,12 +10,18 @@ namespace EventHub.API.Services.Implementations;
 
 public class EventService : IEventService
 {
-    private readonly EventHubDbContext _context;
 
-    public EventService(EventHubDbContext context)
+    private readonly EventHubDbContext _context;
+    private readonly INotificationService _notificationService;
+
+    public EventService(
+        EventHubDbContext context,
+        INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
+
 
     private IQueryable<Event> EventQuery()
     {
@@ -413,11 +419,43 @@ public class EventService : IEventService
             entry.Status = WaitlistStatus.Cancelled;
         }
 
+
         e.AvailableSeats = 0;
 
+        var affectedUserIds = bookings
+            .Select(b => b.UserId)
+            .Concat(waitlists.Select(w => w.UserId))
+            .Distinct()
+            .ToList();
+
         await _context.SaveChangesAsync();
+
+        foreach (var affectedUserId in affectedUserIds)
+        {
+            await _notificationService.CreateNotificationAsync(
+                affectedUserId,
+                "Event Cancelled",
+                $"The event '{e.Title}' has been cancelled. " +
+                $"Reason: {reason}",
+                NotificationType.EventCancelled);
+        }
+
+
         await transaction.CommitAsync();
+        await transaction.DisposeAsync();
+
+        // Send cancellation emails after successful commit
+        foreach (var affectedUserId in affectedUserIds)
+        {
+            await _notificationService.SendEmailNotificationAsync(
+                affectedUserId,
+                "Event Cancelled",
+                $"The event '{e.Title}' has been cancelled. " +
+                $"Reason: {reason}");
+        }
 
         return true;
+
+
     }
 }

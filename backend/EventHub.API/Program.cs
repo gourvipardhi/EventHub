@@ -1,3 +1,4 @@
+using EventHub.API.Services.BackgroundServices;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
@@ -41,6 +42,11 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddHostedService<EventReminderService>();
 
 // 4. JWT Configuration
 var jwtKey = builder.Configuration["Jwt:Key"]

@@ -11,10 +11,14 @@ namespace EventHub.API.Services.Implementations;
 public class BookingService : IBookingService
 {
     private readonly EventHubDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public BookingService(EventHubDbContext context)
+    public BookingService(
+        EventHubDbContext context,
+        INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     // Generate unique ticket code
@@ -138,8 +142,12 @@ public class BookingService : IBookingService
             throw new InvalidOperationException(
                 "You already have an active booking or waitlist entry.");
 
-        // Existing waitlisted participants get priority.
-        await PromoteWaitlistAsync(eventEntity);
+        // Existing waitlisted participants get priority
+        var promotionEmails =
+            new List<(string UserId, string Message)>();
+
+        await PromoteWaitlistAsync(
+            eventEntity, promotionEmails);
 
         var booking = new Booking
         {
@@ -179,11 +187,42 @@ public class BookingService : IBookingService
 
         await _context.SaveChangesAsync();
 
+        // Create in-app booking confirmation
+        if (booking.Status == BookingStatus.Confirmed)
+        {
+            await _notificationService.CreateNotificationAsync(
+                userId,
+                "Booking Confirmed",
+                $"Your booking for '{eventEntity.Title}' has been confirmed. " +
+                $"Your ticket code is {booking.TicketCode}.",
+                NotificationType.BookingConfirmation);
+        }
+
         int? position = booking.Status == BookingStatus.Waitlisted
             ? await GetWaitlistPositionAsync(dto.EventId, userId)
             : null;
 
         await transaction.CommitAsync();
+        await transaction.DisposeAsync();
+
+        // Send waitlist promotion emails after commit
+        foreach (var email in promotionEmails)
+        {
+            await _notificationService.SendEmailNotificationAsync(
+                email.UserId,
+                "Waitlist Promotion",
+                email.Message);
+        }
+
+        // Send confirmation email after successful booking
+        if (booking.Status == BookingStatus.Confirmed)
+        {
+            await _notificationService.SendEmailNotificationAsync(
+                userId,
+                "Booking Confirmed",
+                $"Your booking for '{eventEntity.Title}' has been confirmed. " +
+                $"Your ticket code is {booking.TicketCode}.");
+        }
 
         return MapBooking(booking, position);
     }
@@ -355,9 +394,24 @@ public class BookingService : IBookingService
 
         await _context.SaveChangesAsync();
 
-        await PromoteWaitlistAsync(booking.Event);
+        // Collect promoted participants
+        var promotionEmails =
+            new List<(string UserId, string Message)>();
+
+        await PromoteWaitlistAsync(
+            booking.Event, promotionEmails);
 
         await transaction.CommitAsync();
+        await transaction.DisposeAsync();
+
+        // Send promotion emails after successful commit
+        foreach (var email in promotionEmails)
+        {
+            await _notificationService.SendEmailNotificationAsync(
+                email.UserId,
+                "Waitlist Promotion",
+                email.Message);
+        }
 
         return true;
     }
@@ -435,15 +489,32 @@ public class BookingService : IBookingService
 
         await _context.SaveChangesAsync();
 
-        await PromoteWaitlistAsync(waitlist.Event);
+        // Collect promoted participants
+        var promotionEmails =
+            new List<(string UserId, string Message)>();
+
+        await PromoteWaitlistAsync(
+            waitlist.Event, promotionEmails);
 
         await transaction.CommitAsync();
+        await transaction.DisposeAsync();
+
+        // Send promotion emails after successful commit
+        foreach (var email in promotionEmails)
+        {
+            await _notificationService.SendEmailNotificationAsync(
+                email.UserId,
+                "Waitlist Promotion",
+                email.Message);
+        }
 
         return true;
     }
 
     // Automatically promote waitlisted participants
-    private async Task PromoteWaitlistAsync(Event eventEntity)
+    private async Task PromoteWaitlistAsync(
+        Event eventEntity,
+        List<(string UserId, string Message)> promotionEmails)
     {
         if (eventEntity.Status != EventStatus.Published ||
             eventEntity.StartDateTime <= DateTime.UtcNow)
@@ -505,12 +576,27 @@ public class BookingService : IBookingService
                 continue;
             }
 
+            // Confirm booking and promote waitlist entry
             booking.Status = BookingStatus.Confirmed;
             next.Status = WaitlistStatus.Promoted;
 
             eventEntity.AvailableSeats--;
 
             await _context.SaveChangesAsync();
+
+            // Create in-app notification
+            await _notificationService.CreateNotificationAsync(
+                next.UserId,
+                "Waitlist Promotion",
+                $"Good news! A seat is now available for '{eventEntity.Title}'. " +
+                $"Your booking is confirmed. Ticket code: {booking.TicketCode}.",
+                NotificationType.WaitlistPromoted);
+
+            // Collect email details for sending after commit
+            promotionEmails.Add((
+                next.UserId,
+                $"Good news! A seat is now available for '{eventEntity.Title}'. " +
+                $"Your booking is confirmed. Ticket code: {booking.TicketCode}."));
         }
     }
 }
