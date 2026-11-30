@@ -7,6 +7,10 @@ EventHub is a full-stack Event Management System developed as part of the Wipro 
 
 The application enables event organisers to manage events, participants to discover and book events, and administrators to manage users and monitor system activities.
 
+## GitHub Repository
+
+https://github.com/gourvipardhi/EventHub
+
 ## Technology Stack
 
 ### Frontend
@@ -29,9 +33,10 @@ The application enables event organisers to manage events, participants to disco
 - Microsoft SQL Server
 - SQL Server LocalDB
 
-### Development Tools
+### Development and Automation Tools
 - Visual Studio Code
 - Git and GitHub
+- GitHub Actions
 - xUnit
 
 ## User Roles
@@ -77,27 +82,35 @@ The application enables event organisers to manage events, participants to disco
 
 ## System Architecture
 
-React Frontend
-        |
-     REST API
-        |
-ASP.NET Core Web API
-        |
-Business Logic and Services
-        |
-Entity Framework Core
-        |
-SQL Server Database
+```mermaid
+flowchart TD
+    A[React Frontend] --> B[REST API]
+    B --> C[ASP.NET Core Web API]
+    C --> D[Business Logic and Services]
+    D --> E[Entity Framework Core]
+    E --> F[SQL Server Database]
+    C --> G[Identity and JWT Authentication]
+    D --> H[Email and In-App Notifications]
+```
 
 ## Project Structure
 
     EventHub/
+    ├── .github/
+    │   └── workflows/
     ├── backend/
     │   ├── EventHub.API/
     │   ├── EventHub.Tests/
     │   └── EventHub.sln
     ├── frontend/
     │   ├── src/
+    │   │   ├── components/
+    │   │   ├── context/
+    │   │   ├── layouts/
+    │   │   ├── pages/
+    │   │   ├── routes/
+    │   │   ├── services/
+    │   │   └── utils/
     │   ├── package.json
     │   └── vite.config.js
     ├── docs/
@@ -110,6 +123,7 @@ SQL Server Database
 - Node.js 24
 - npm
 - SQL Server LocalDB
+- Entity Framework Core CLI tools
 - Git
 
 ## Running the Project Locally
@@ -139,16 +153,20 @@ Backend URL:
 
     http://localhost:5298
 
-Swagger documentation:
+Swagger API documentation:
 
     http://localhost:5298/swagger
+
+Health check:
+
+    http://localhost:5298/api/health
 
 ### Frontend
 
 Open another terminal:
 
     cd frontend
-    npm install
+    npm ci
     npm run dev
 
 Frontend URL:
@@ -157,25 +175,59 @@ Frontend URL:
 
 ## Testing
 
-Run backend tests:
+### Backend Testing
+
+Run automated tests:
 
     dotnet test backend/EventHub.sln
 
-Frontend validation:
+Backend testing covers:
+
+- Authentication
+- Authorization
+- JWT token management
+- Database entities
+- Event management
+- Booking management
+- Notifications
+- Attendance management
+- Report calculations
+- SQL Server database integration
+
+### Frontend Testing
 
     cd frontend
     npm run build
     npm run lint
 
-Development testing results:
+## Final Testing Results
 
-- 121 backend automated tests passed
-- SQL Server database integration tests passed
-- Frontend production build successful
-- Frontend lint validation passed
-- Login verified for all three user roles
+| Test | Result |
+| --- | --- |
+| Backend automated tests | 121 Passed locally |
+| Database integration tests | Passed locally |
+| Frontend production build | Passed |
+| Frontend lint | Passed |
+| SuperAdmin login | Passed |
+| Organiser login | Passed |
+| Participant login | Passed |
+| User management | Manually verified |
+| Event management | Manually verified |
+| Booking functionality | Manually verified |
+| Notifications | Manually verified |
+| GitHub Actions CI | Passed |
 
-Full frontend end-to-end testing is partially verified.
+Frontend functional results are based on manual developer testing.
+
+## Continuous Integration
+
+The project uses GitHub Actions for Continuous Integration.
+
+The EventHub CI pipeline has successfully executed on the main branch.
+
+Workflow execution results are available at:
+
+https://github.com/gourvipardhi/EventHub/actions
 
 ## Security
 
@@ -183,20 +235,41 @@ Full frontend end-to-end testing is partially verified.
 - Role-based access control
 - ASP.NET Core Identity password hashing
 - Input validation
-- Sensitive configuration stored outside source control
+- Protected API endpoints
+- Account activation and deactivation
 - Environment-specific configuration
+- .NET User Secrets for local sensitive settings
 
 Actual passwords, JWT signing keys and SMTP credentials must not be committed to GitHub.
 
 ## Deployment Status
 
-- Local development: Working
-- GitHub Actions CI/CD: Pending verification
-- Microsoft Azure deployment: Pending
+| Component | Status |
+| --- | --- |
+| Backend development | Completed |
+| Frontend development | Completed |
+| Local database | Configured |
+| Local application | Working |
+| GitHub repository | Uploaded |
+| Continuous Integration | Passed |
+| Microsoft Azure deployment | Deferred |
+| Continuous Deployment | Pending |
+
+Azure deployment has been deferred because academic account verification is pending.
+
+The application can be demonstrated locally using the React frontend, ASP.NET Core Web API and SQL Server LocalDB.
+
+## Future Enhancements
+
+- Microsoft Azure cloud deployment
+- Automated continuous deployment
+- QR code-based attendance
+- Advanced reporting and analytics
+- Enhanced notification management
 
 ## Developed By
 
-Gourvi Pardhi
+**Gourvi Pardhi**
 
 Computer Science and Engineering
 
@@ -207,3 +280,5 @@ Wipro COE .NET Full Stack Capstone Project
 ## Conclusion
 
 EventHub provides a centralized platform for managing events, participants, bookings, notifications and administrative operations using modern full-stack development technologies.
+
+The project demonstrates full-stack development, secure authentication, relational database management, automated testing, version control and continuous integration.
