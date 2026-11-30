@@ -1,4 +1,4 @@
-
+﻿
 using System.Security.Claims;
 using System.Data;
 using EventHub.API.Data;
@@ -60,7 +60,7 @@ public class UsersController : ControllerBase
                 Role = roles.Count == 1
                     ? roles[0]
                     : "Invalid role",
-                CreatedAt = user.CreatedAt,
+                CreatedAt = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
                 IsActive = user.IsActive
             });
         }

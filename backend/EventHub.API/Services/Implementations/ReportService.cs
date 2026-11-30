@@ -36,7 +36,7 @@ public class ReportService : IReportService
     }
 
     // Convert event data into report DTO
-    private static EventReportDto MapEventReport(
+    internal static EventReportDto MapEventReport(
         Event eventEntity)
     {
         int confirmedBookings = eventEntity.Bookings.Count(

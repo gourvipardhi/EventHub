@@ -24,8 +24,17 @@ Features:
 Email credentials are stored using .NET User Secrets.
 Credentials must never be committed to GitHub.
 
-Email delivery is best-effort and has not been verified
-through runtime testing.
+Gmail SMTP integration has been configured and verified.
+
+Verified email delivery:
+
+- Password reset email
+- Booking confirmation email
+- Upcoming event reminder email
+
+Waitlist promotion and event cancellation notifications
+have been verified through in-app notifications.
+Their actual email delivery requires separate verification.
 
 ## 2. Automatic Event Reminders
 
@@ -42,6 +51,9 @@ background service.
 
 ReminderSentAt records successful in-app reminder creation,
 not guaranteed email delivery.
+
+Automatic reminder email delivery has been successfully
+verified through an actual Gmail inbox.
 
 ## 3. Dashboard Management
 
@@ -72,6 +84,9 @@ GET /api/dashboard/stats
 - Upcoming booked events
 - Distinct attended events
 - Unread notifications
+
+Dashboard APIs have been successfully verified for all
+three user roles.
 
 ## 4. Report Management
 
@@ -110,6 +125,9 @@ attended bookings.
 For cancelled events, this is a historical attendance
 measure rather than the original expected attendance rate.
 
+Report calculations and role-based access have been
+verified through automated and manual testing.
+
 ## 5. Attendance Management
 
 Endpoints:
@@ -138,6 +156,14 @@ New attendance can be marked only during a published event.
 
 Previously recorded attendance is preserved.
 
+Runtime verification confirmed:
+
+- Attendance marking during an active event
+- Rejection of attendance before event start
+- Rejection of unauthorised participant access
+- Attendance persistence in the database
+- Correct attendance report calculations
+
 ## 6. Database Changes
 
 Booking model properties:
@@ -148,53 +174,60 @@ Booking model properties:
 Migration status:
 
 - AddBookingReminderSentAt: Created and applied.
-- AddBookingAttendance: Pending.
+- AddBookingAttendance: Created and applied.
 
-The attendance migration is currently blocked by Windows
-Smart App Control, which prevents Entity Framework Core
-from loading the EventHub.API assembly.
+Attendance migration:
 
-The database schema must be updated before runtime
-verification of the updated booking model.
+20261130075334_AddBookingAttendance
+
+The earlier Windows Application Control execution
+blocker has been resolved in the development environment.
+
+The SQL Server LocalDB database schema has been updated
+successfully.
 
 ## 7. Testing
 
 AttendanceManagementTests.cs contains 10 basic tests
 covering model and DTO defaults and timestamp storage.
 
-These tests do not replace service-level, authorisation
-or database integration tests.
+Additional automated tests cover authentication,
+authorisation, notifications, JWT tokens, report
+calculations and database integration.
 
-Test execution is pending due to Windows Application
-Control restrictions.
+Latest verified automated test results:
+
+- Total tests: 121
+- Passed: 121
+- Failed: 0
+- Skipped: 0
+
+Manual API verification and actual email delivery
+testing have also been performed.
 
 ## 8. Known Limitations
 
-- Attendance migration is pending.
-- Database schema update is pending.
-- Runtime API verification is pending.
-- Actual email delivery verification is pending.
-- Automated test execution is pending.
 - Automatic event completion is not implemented.
 - Attendance uses booking IDs instead of QR scanning.
 - Reports are not paginated.
 - Email delivery does not include automatic retries.
+- Email delivery is best-effort.
+- Actual waitlist promotion and cancellation email
+  delivery has not been separately verified.
+- The reminder service requires the backend to be running.
+- Increasing event capacity with an active waitlist
+  is currently restricted.
 
-## 9. Pending Migration Commands
+## 9. Implementation Status
 
-Run these commands in an authorised development
-environment after resolving the assembly loading issue:
+Phase 6 backend functionality has been implemented
+and verified through automated tests, database
+integration tests and manual API testing.
 
-dotnet ef migrations add AddBookingAttendance --project backend/EventHub.API --startup-project backend/EventHub.API
+Database migrations have been applied successfully.
 
-dotnet ef database update --project backend/EventHub.API --startup-project backend/EventHub.API
+Password reset, booking confirmation and automatic
+reminder email delivery have been verified.
 
-dotnet test backend/EventHub.sln
-
-## 10. Implementation Status
-
-Phase 6 source code has been implemented.
-
-Final build verification, database migration,
-runtime testing and integration verification are required
-before declaring this phase fully complete.
+Frontend integration and cloud deployment are
+scheduled for subsequent project phases.

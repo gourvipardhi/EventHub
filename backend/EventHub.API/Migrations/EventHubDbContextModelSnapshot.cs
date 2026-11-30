@@ -106,6 +106,9 @@ namespace EventHub.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AttendedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("BookingDate")
                         .HasColumnType("datetime2");
 

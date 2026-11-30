@@ -1,4 +1,4 @@
-using EventHub.API.DTOs.Auth;
+﻿using EventHub.API.DTOs.Auth;
 using EventHub.API.Models;
 using EventHub.API.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
@@ -145,7 +145,7 @@ if (roles.Count != 1 ||
             FullName = user.FullName,
             Email = user.Email!,
             Role = roles.FirstOrDefault() ?? "Participant",
-            CreatedAt = user.CreatedAt,
+            CreatedAt = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
             IsActive = user.IsActive
         };
     }

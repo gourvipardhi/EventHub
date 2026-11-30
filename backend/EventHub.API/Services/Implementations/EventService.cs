@@ -1,4 +1,4 @@
-
+﻿
 using System.Data;
 using EventHub.API.Data;
 using EventHub.API.DTOs.Events;
@@ -39,8 +39,8 @@ public class EventService : IEventService
             Description = e.Description,
             CategoryId = e.CategoryId,
             CategoryName = e.Category.Name,
-            StartDateTime = e.StartDateTime,
-            EndDateTime = e.EndDateTime,
+            StartDateTime = DateTime.SpecifyKind(e.StartDateTime, DateTimeKind.Utc),
+            EndDateTime = DateTime.SpecifyKind(e.EndDateTime, DateTimeKind.Utc),
             Location = e.Location,
             Venue = e.Venue,
             MaxCapacity = e.MaxCapacity,
@@ -48,8 +48,8 @@ public class EventService : IEventService
             Status = e.Status.ToString(),
             OrganiserId = e.OrganiserId,
             OrganiserName = e.Organiser.FullName,
-            CreatedAt = e.CreatedAt,
-            CancelledAt = e.CancelledAt,
+            CreatedAt = DateTime.SpecifyKind(e.CreatedAt, DateTimeKind.Utc),
+            CancelledAt = e.CancelledAt.HasValue ? DateTime.SpecifyKind(e.CancelledAt.Value, DateTimeKind.Utc) : null,
             CancellationReason = e.CancellationReason
         };
     }
