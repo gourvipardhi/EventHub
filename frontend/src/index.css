@@ -1,17 +1,123 @@
-/* Custom styles complementing Bootstrap 5 */
-html, body {
+﻿:root {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #1e293b;
+  background-color: #eee8df;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --primary-color: #806039;
+  --primary-dark: #604628;
+  --primary-light: #e3d9ca;
+  --text-dark: #101010;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
   margin: 0;
-  padding: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background-color: #f8f9fa;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #eee8df;
 }
 
-.spin {
-  animation: spin 1s linear infinite;
+#root {
+  min-height: 100vh;
 }
 
-@keyframes spin {
-  100% {
-    transform: rotate(360deg);
+a {
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.eventhub-navbar {
+  background-color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  padding: 16px 0;
+}
+
+.eventhub-brand {
+  color: var(--primary-color);
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.eventhub-brand:hover {
+  color: var(--primary-dark);
+}
+
+.eventhub-navbar .nav-link {
+  color: #475569;
+  font-weight: 500;
+  margin: 0 8px;
+}
+
+.eventhub-navbar .nav-link:hover,
+.eventhub-navbar .nav-link.active {
+  color: var(--primary-color);
+}
+
+.btn-eventhub {
+  background-color: var(--primary-color);
+  color: white;
+  border: 1px solid var(--primary-color);
+  border-radius: 8px;
+  padding: 9px 20px;
+  font-weight: 500;
+}
+
+.btn-eventhub:hover {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: white;
+}
+
+.btn-outline-eventhub {
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+  border-radius: 8px;
+  padding: 9px 20px;
+  font-weight: 500;
+}
+
+.btn-outline-eventhub:hover {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.eventhub-footer {
+  background-color: #101010;
+  color: #ffffff;
+}
+
+.eventhub-footer a,
+.footer-description {
+  color: #e3d9ca;
+}
+
+.eventhub-footer a:hover {
+  color: #ffffff;
+}
+
+.eventhub-footer hr {
+  border-color: #b08b57;
+}
+
+@media (max-width: 991px) {
+  .eventhub-navbar .navbar-collapse {
+    padding-top: 16px;
+  }
+
+  .eventhub-navbar .nav-link {
+    margin: 5px 0;
   }
 }
+
+
