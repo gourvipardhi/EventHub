@@ -1,175 +1,209 @@
-# EventHub – Event Management System
 
-[![Build Status](https://img.shields.io/badge/Build-Passing-brightgreen)]()
-[![.NET](https://img.shields.io/badge/.NET-8.0%20LTS-purple)]()
-[![React](https://img.shields.io/badge/React-18%20%2B%20Vite-blue)]()
-[![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-indigo)]()
-[![Database](https://img.shields.io/badge/Database-SQL%20Server%20LocalDB-red)]()
-[![License](https://img.shields.io/badge/Project-Wipro%20COE%20Capstone-orange)]()
+# EventHub - Event Management System
 
-An enterprise-grade, full-stack **Event Management System** built for **XYZ Events Pvt Ltd** as an individual **Wipro COE .NET Full Stack Capstone project**.
+## Project Overview
 
-EventHub streamlines event scheduling, ticket reservation with capacity constraints, automated waitlist promotion upon cancellations, role-based governance, and real-time operational reports.
+EventHub is a full-stack Event Management System developed as part of the Wipro COE .NET Full Stack Capstone Project.
 
----
+The application enables event organisers to manage events, participants to discover and book events, and administrators to manage users and monitor system activities.
 
-## 🏢 Business Context & Problem Statement
+## Technology Stack
 
-**XYZ Events Pvt Ltd** is an event organizer hosting professional conferences, technical workshops, and community seminars. EventHub replaces manual registration spreadsheets with an automated platform that provides:
+### Frontend
+- React.js
+- Vite
+- Bootstrap
+- JavaScript
+- Axios
+- React Router
 
-1. **Capacity & Duplicate Protection:** Guarantees no overbooking beyond venue limits and blocks duplicate registrations.
-2. **Automated Waitlisting:** Enrolls participants on a waitlist when capacity is reached and promotes them automatically if an attendee cancels.
-3. **Role-Based Workspaces:** Tailored dashboards for **Super Admin**, **Event Organisers**, and **Participants**.
-4. **Actionable Analytics:** Attendee lists, capacity utilization rates, and attendance exports.
+### Backend
+- ASP.NET Core Web API (.NET 8)
+- C#
+- Entity Framework Core
+- ASP.NET Core Identity
+- JWT Authentication
+- Swagger / OpenAPI
 
----
+### Database
+- Microsoft SQL Server
+- SQL Server LocalDB
 
-## 👥 User Roles & Permissions
+### Development Tools
+- Visual Studio Code
+- Git and GitHub
+- xUnit
 
-| Role | Access Level | Key Capabilities |
-| :--- | :--- | :--- |
-| **Super Admin** | System Governance | Manages user accounts, assigns privileged roles, platform-wide audits, and high-level reports. |
-| **Event Organiser** | Management | Creates, edits, publishes, and cancels events. Monitors attendee rosters and views booking reports. |
-| **Participant** | Self-Service | Discovers published events, reserves tickets, receives ticket codes, joins waitlists, and manages bookings. |
+## User Roles
 
-> [!NOTE]
-> Public self-registration assigns the **Participant** role only. Elevated roles (`Event Organiser` and `Super Admin`) can only be granted by an authenticated Super Admin.
+### SuperAdmin
+- Manage users and assign roles
+- Activate and deactivate accounts
+- Manage events
+- View reports and dashboards
+- Manage attendance
 
----
+### Organiser
+- Create and update events
+- Publish and cancel events
+- Manage event capacity
+- View participant reports
+- Mark participant attendance
 
-## 🛠️ Technology Stack
+### Participant
+- Register and log in
+- Browse and search events
+- Book events
+- Join event waitlists
+- Cancel bookings
+- View booking history and tickets
+- Receive notifications
+- Manage profile and password
 
-| Layer | Technology | Details |
-| :--- | :--- | :--- |
-| **Backend API** | ASP.NET Core 8 Web API | C# with layered N-tier architecture |
-| **Database** | SQL Server 2022 LocalDB | Relational database (instance: `(localdb)\MSSQLLocalDB`) |
-| **ORM** | Entity Framework Core 8 | Code-First migrations with precision constraints |
-| **Authentication** | ASP.NET Core Identity + JWT | Symmetric-key signed Bearer tokens with Role claims |
-| **Testing** | xUnit + Moq | Unit tests for booking constraints and domain services |
-| **Frontend SPA** | React + Vite (JavaScript) | Single Page Application with dynamic routing |
-| **Styling** | Bootstrap 5 + Bootstrap Icons | Clean, responsive enterprise UI |
-| **Version Control** | Git + GitHub | Conventional commit history and branch governance |
-| **CI Automation** | GitHub Actions | Automated build, unit tests, and frontend validation pipeline |
+## Key Features
 
----
+- Secure JWT authentication
+- Role-based authorization
+- Event management
+- Automated waitlist promotion
+- Booking and ticket management
+- Email and in-app notifications
+- Password reset functionality
+- Event reminders
+- Role-based dashboards
+- Attendance management
+- Event and participant reports
+- Responsive user interface
 
-## 📁 Project Folder Structure
+## System Architecture
 
-```plaintext
-EventHub/
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml                         # Automated build & test pipeline
-│
-├── docs/                                  # Capstone project documentation
-│   └── screenshots/                       # Application screenshots
-│
-├── backend/
-│   ├── EventHub.sln                       # Visual Studio Solution
-│   │
-│   ├── EventHub.API/                      # ASP.NET Core 8 Web API
-│   │   ├── Controllers/                   # API Endpoints (Health, Auth, Events, Bookings)
-│   │   │   └── HealthController.cs        # Backend health-check endpoint
-│   │   ├── Models/                        # Domain entities
-│   │   ├── DTOs/                          # Request & Response contracts
-│   │   ├── Data/                          # DbContext & Database Initializer
-│   │   ├── Services/                      # Business logic layer
-│   │   ├── appsettings.json               # Development configuration template (no secrets)
-│   │   ├── appsettings.Development.json
-│   │   └── Program.cs                     # DI container, CORS, Swagger & middleware
-│   │
-│   └── EventHub.Tests/                    # xUnit Test Project
-│       └── HealthCheckTests.cs            # Unit tests for API health validation
-│
-├── frontend/                              # React + Vite Single Page Application
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   └── src/
-│       ├── App.jsx                        # EventHub Welcome Page & API Test interface
-│       ├── main.jsx                       # Entry point mounting Bootstrap 5
-│       └── index.css                      # Custom theme extensions
-│
-├── .gitignore                             # Ignores bin/, obj/, node_modules/, secrets, .env
-├── .gitattributes                         # Normalized line endings
-└── README.md                              # Project documentation
-```
+React Frontend
+        |
+     REST API
+        |
+ASP.NET Core Web API
+        |
+Business Logic and Services
+        |
+Entity Framework Core
+        |
+SQL Server Database
 
----
+## Project Structure
 
-## 🚀 Getting Started
+    EventHub/
+    ├── backend/
+    │   ├── EventHub.API/
+    │   ├── EventHub.Tests/
+    │   └── EventHub.sln
+    ├── frontend/
+    │   ├── src/
+    │   ├── package.json
+    │   └── vite.config.js
+    ├── docs/
+    ├── .gitignore
+    └── README.md
 
-### Prerequisites
+## Prerequisites
 
-Ensure the following tools are installed:
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
-- [Node.js (v18+ or v20+ LTS)](https://nodejs.org/)
-- [SQL Server 2022 LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb)
-- [Git](https://git-scm.com/)
+- .NET 8 SDK
+- Node.js 24
+- npm
+- SQL Server LocalDB
+- Git
 
----
+## Running the Project Locally
 
-### Step 1: Run the Backend API
+Clone the repository:
 
-1. Open a terminal in the `backend/` folder:
-   ```powershell
-   cd backend
-   dotnet restore
-   dotnet run --project EventHub.API
-   ```
-2. The API will start and display local URLs:
-   - **Swagger UI:** [http://localhost:5298/swagger](http://localhost:5298/swagger)
-   - **Health Check API:** [http://localhost:5298/api/health](http://localhost:5298/api/health)
+    git clone https://github.com/gourvipardhi/EventHub.git
+    cd EventHub
 
----
+### Backend
 
-### Step 2: Run the Frontend Application
+Configure the database connection, JWT settings, initial administrator credentials and optional SMTP settings using .NET User Secrets.
 
-1. Open a new terminal in the `frontend/` folder:
-   ```powershell
-   cd frontend
-   npm install
-   npm run dev
-   ```
-2. Open your browser and navigate to:
-   - **Frontend App:** [http://localhost:5173](http://localhost:5173)
+Restore dependencies:
 
----
+    dotnet restore backend/EventHub.sln
 
-### Step 3: Run the Unit Tests
+Apply database migrations:
 
-Execute the xUnit test suite from the `backend/` directory:
-```powershell
-cd backend
-dotnet test
-```
+    dotnet ef database update --project backend/EventHub.API
 
----
+Run the backend:
 
-## 🔒 Security & Secrets Management
+    dotnet run --project backend/EventHub.API
 
-To guarantee GitHub compliance and prevent credential leakage:
-- **No hardcoded secrets:** Passwords, JWT keys, and database credentials are excluded from Git tracking.
-- **User Secrets:** Local development uses [.NET Secret Manager](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets):
-  ```powershell
-  dotnet user-secrets init --project backend/EventHub.API
-  ```
-- **Safe .gitignore:** Excludes `bin/`, `obj/`, `node_modules/`, `*.suo`, `.env`, and `appsettings.Production.json`.
+Backend URL:
 
----
+    http://localhost:5298
 
-## 🗺️ Project Implementation Roadmap
+Swagger documentation:
 
-- [x] **Phase 1: Project Setup & Repository Foundation** (Completed)
-- [ ] **Phase 2: Database Modeling & Entity Framework Core**
-- [ ] **Phase 3: Authentication, Security & Role-Based Authorization**
-- [ ] **Phase 4: Event Management Module (Backend)**
-- [ ] **Phase 5: Booking Engine & Waitlist Management (Backend)**
-- [ ] **Phase 6: Notifications & Reporting Module (Backend)**
-- [ ] **Phase 7: Backend Unit Testing with xUnit**
-- [ ] **Phase 8: Frontend Foundation & Authentication UI**
-- [ ] **Phase 9: Frontend Event & Booking Features**
-- [ ] **Phase 10: Admin Dashboard & Reports UI**
-- [ ] **Phase 11: CI/CD Pipeline & GitHub Polish**
-- [ ] **Phase 12: Azure Cloud Deployment Readiness**
+    http://localhost:5298/swagger
+
+### Frontend
+
+Open another terminal:
+
+    cd frontend
+    npm install
+    npm run dev
+
+Frontend URL:
+
+    http://localhost:5173
+
+## Testing
+
+Run backend tests:
+
+    dotnet test backend/EventHub.sln
+
+Frontend validation:
+
+    cd frontend
+    npm run build
+    npm run lint
+
+Development testing results:
+
+- 121 backend automated tests passed
+- SQL Server database integration tests passed
+- Frontend production build successful
+- Frontend lint validation passed
+- Login verified for all three user roles
+
+Full frontend end-to-end testing is partially verified.
+
+## Security
+
+- JWT-based authentication
+- Role-based access control
+- ASP.NET Core Identity password hashing
+- Input validation
+- Sensitive configuration stored outside source control
+- Environment-specific configuration
+
+Actual passwords, JWT signing keys and SMTP credentials must not be committed to GitHub.
+
+## Deployment Status
+
+- Local development: Working
+- GitHub Actions CI/CD: Pending verification
+- Microsoft Azure deployment: Pending
+
+## Developed By
+
+Gourvi Pardhi
+
+Computer Science and Engineering
+
+Lakshmi Narain College of Technology, Bhopal
+
+Wipro COE .NET Full Stack Capstone Project
+
+## Conclusion
+
+EventHub provides a centralized platform for managing events, participants, bookings, notifications and administrative operations using modern full-stack development technologies.
