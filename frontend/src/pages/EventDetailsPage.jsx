@@ -1,8 +1,9 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import eventService from '../services/eventService'
+import bookingService from '../services/bookingService'
 import { useAuth } from '../context/useAuth.js'
 import { getErrorMessage } from '../utils/errorHandler'
 
@@ -25,16 +26,12 @@ function getCategoryIcon(category) {
   switch (category?.toLowerCase()) {
     case 'technology':
       return 'bi-laptop'
-
     case 'workshop':
       return 'bi-tools'
-
     case 'seminar':
       return 'bi-mic'
-
     case 'corporate':
       return 'bi-buildings'
-
     default:
       return 'bi-calendar-event'
   }
@@ -42,29 +39,55 @@ function getCategoryIcon(category) {
 
 export default function EventDetailsPage() {
   const { id } = useParams()
+  const { user, isAuthenticated, loading } = useAuth()
 
-  const {
-    user,
-    isAuthenticated,
-    loading: authLoading,
-  } = useAuth()
+  return (
+    <EventDetailsContent
+      key={`${id}-${user?.id || 'guest'}`}
+      id={id}
+      user={user}
+      isAuthenticated={isAuthenticated}
+      authLoading={loading}
+    />
+  )
+}
 
+function EventDetailsContent({
+  id,
+  user,
+  isAuthenticated,
+  authLoading,
+}) {
   const [event, setEvent] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retryCount, setRetryCount] = useState(0)
 
-const [currentTime, setCurrentTime] = useState(
-  () => Date.now()
-)
+  const [booking, setBooking] = useState(null)
+  const [bookingLoading, setBookingLoading] = useState(true)
+  const [bookingError, setBookingError] = useState('')
+  const [bookingCheckError, setBookingCheckError] = useState('')
+  const [bookingRetry, setBookingRetry] = useState(0)
+  const [success, setSuccess] = useState('')
+  const [refreshWarning, setRefreshWarning] = useState('')
+  const [busy, setBusy] = useState(false)
 
-useEffect(() => {
-  const timer = setInterval(() => {
-    setCurrentTime(Date.now())
-  }, 1000)
+  const submitting = useRef(false)
 
-  return () => clearInterval(timer)
-}, [])
+  const [currentTime, setCurrentTime] = useState(
+    () => Date.now()
+  )
+
+  const isParticipant =
+    isAuthenticated && user?.role === 'Participant'
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(Date.now())
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -72,15 +95,13 @@ useEffect(() => {
     async function loadEvent() {
       setLoading(true)
       setError('')
-      setEvent(null)
 
       try {
         if (!/^[1-9]\d*$/.test(id)) {
           throw new Error('Invalid event ID.')
         }
 
-        const data =
-          await eventService.getEventById(id)
+        const data = await eventService.getEventById(id)
 
         if (active) {
           setEvent(data)
@@ -107,10 +128,115 @@ useEffect(() => {
     }
   }, [id, retryCount])
 
+  useEffect(() => {
+    let active = true
+
+    async function loadExistingBooking() {
+      if (authLoading || !isParticipant) {
+        return
+      }
+
+      setBookingLoading(true)
+      setBookingCheckError('')
+
+      try {
+        const bookings = await bookingService.getMyBookings()
+
+        const existing = bookings.find(
+          item =>
+            Number(item.eventId) === Number(id) &&
+            (
+              item.status === 'Confirmed' ||
+              item.status === 'Waitlisted'
+            )
+        )
+
+        if (active) {
+          setBooking(existing || null)
+        }
+      } catch (err) {
+        if (active) {
+          setBookingCheckError(getErrorMessage(err))
+        }
+      } finally {
+        if (active) {
+          setBookingLoading(false)
+        }
+      }
+    }
+
+    loadExistingBooking()
+
+    return () => {
+      active = false
+    }
+  }, [id, isParticipant, authLoading, bookingRetry])
+
+  async function handleBooking() {
+    if (
+      submitting.current ||
+      busy ||
+      !event ||
+      !isParticipant ||
+      booking ||
+      bookingLoading ||
+      bookingCheckError ||
+      event.status !== 'Published' ||
+      new Date(event.startDateTime).getTime() <= Date.now()
+    ) {
+      return
+    }
+
+    const isFull = event.availableSeats <= 0
+
+    const confirmed = window.confirm(
+      isFull
+        ? 'Do you want to join the waitlist?'
+        : 'Do you want to book this event?'
+    )
+
+    if (!confirmed) return
+
+    submitting.current = true
+    setBusy(true)
+    setBookingError('')
+    setSuccess('')
+    setRefreshWarning('')
+
+    try {
+      const result = await bookingService.createBooking(id)
+
+      setBooking(result)
+
+      if (result.status === 'Waitlisted') {
+        setSuccess('You have successfully joined the waitlist!')
+      } else {
+        setSuccess('Your booking has been confirmed successfully!')
+      }
+
+      try {
+        const updatedEvent =
+          await eventService.getEventById(id)
+
+        setEvent(updatedEvent)
+      } catch {
+        setRefreshWarning(
+          'Booking saved. Refresh the page to update seat availability.'
+        )
+      }
+    } catch (err) {
+      setBookingError(getErrorMessage(err))
+      setBookingLoading(true)
+      setBookingRetry(previous => previous + 1)
+    } finally {
+      submitting.current = false
+      setBusy(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="container py-5 text-center">
-
         <div
           className="spinner-border event-spinner"
           role="status"
@@ -123,7 +249,6 @@ useEffect(() => {
         <p className="text-secondary mt-3">
           Loading event details...
         </p>
-
       </div>
     )
   }
@@ -131,9 +256,7 @@ useEffect(() => {
   if (error || !event) {
     return (
       <div className="container py-5">
-
         <div className="events-empty-state">
-
           <i className="bi bi-calendar-x"></i>
 
           <h3 className="mt-3">
@@ -145,7 +268,6 @@ useEffect(() => {
           </p>
 
           <div className="d-flex flex-wrap justify-content-center gap-3">
-
             <Link
               to="/events"
               className="btn btn-eventhub"
@@ -161,7 +283,6 @@ useEffect(() => {
             >
               Try Again
             </button>
-
           </div>
         </div>
       </div>
@@ -174,6 +295,7 @@ useEffect(() => {
 
   const hasStarted =
     new Date(event.startDateTime).getTime() <= currentTime
+
   const canBook = isPublished && !hasStarted
 
   const bookedSeats = Math.max(
@@ -190,9 +312,55 @@ useEffect(() => {
       )
     : 0
 
+  const details = [
+    {
+      icon: 'bi-calendar3',
+      label: 'Start Date',
+      value: formatDate(event.startDateTime),
+    },
+    {
+      icon: 'bi-clock',
+      label: 'Start Time',
+      value: formatTime(event.startDateTime),
+    },
+    {
+      icon: 'bi-calendar-check',
+      label: 'End Date',
+      value: formatDate(event.endDateTime),
+    },
+    {
+      icon: 'bi-clock-history',
+      label: 'End Time',
+      value: formatTime(event.endDateTime),
+    },
+    {
+      icon: 'bi-building',
+      label: 'Venue',
+      value: event.venue,
+    },
+    {
+      icon: 'bi-geo-alt',
+      label: 'Location',
+      value: event.location,
+    },
+    {
+      icon: 'bi-tag',
+      label: 'Category',
+      value: event.categoryName,
+    },
+    {
+      icon: 'bi-people',
+      label: 'Maximum Capacity',
+      value: `${event.maxCapacity} ${
+        event.maxCapacity === 1
+          ? 'Participant'
+          : 'Participants'
+      }`,
+    },
+  ]
+
   return (
     <section className="event-details-section">
-
       <div className="container">
 
         <Link
@@ -203,10 +371,7 @@ useEffect(() => {
           Back to Events
         </Link>
 
-        {/* Event Banner */}
-
         <div className="event-details-banner mt-4 mb-4">
-
           <i
             className={`bi ${getCategoryIcon(
               event.categoryName
@@ -216,13 +381,9 @@ useEffect(() => {
           <span className="event-details-category">
             {event.categoryName}
           </span>
-
         </div>
 
-        {/* Event Heading */}
-
         <div className="mb-4">
-
           <span className="badge text-bg-light border mb-3">
             {event.status}
           </span>
@@ -235,17 +396,13 @@ useEffect(() => {
             <i className="bi bi-person me-2"></i>
             Organised by {event.organiserName}
           </p>
-
         </div>
 
         <div className="row g-4">
 
-          {/* Event Information */}
-
           <div className="col-lg-8">
 
             <div className="event-details-card mb-4">
-
               <h4 className="fw-bold mb-3">
                 About This Event
               </h4>
@@ -253,153 +410,39 @@ useEffect(() => {
               <p className="event-details-description">
                 {event.description}
               </p>
-
             </div>
 
             <div className="event-details-card">
-
               <h4 className="fw-bold mb-4">
                 Event Information
               </h4>
 
               <div className="row g-4">
+                {details.map(detail => (
+                  <div
+                    className="col-md-6"
+                    key={detail.label}
+                  >
+                    <div className="event-detail-item">
 
-                <div className="col-md-6">
+                      <div className="event-detail-icon">
+                        <i
+                          className={`bi ${detail.icon}`}
+                        ></i>
+                      </div>
 
-                  <div className="event-detail-item">
+                      <div>
+                        <small>{detail.label}</small>
+                        <p>{detail.value}</p>
+                      </div>
 
-                    <div className="event-detail-icon">
-                      <i className="bi bi-calendar3"></i>
                     </div>
-
-                    <div>
-                      <small>Start Date</small>
-                      <p>{formatDate(event.startDateTime)}</p>
-                    </div>
-
                   </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-clock"></i>
-                    </div>
-
-                    <div>
-                      <small>Start Time</small>
-                      <p>{formatTime(event.startDateTime)}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-calendar-check"></i>
-                    </div>
-
-                    <div>
-                      <small>End Date</small>
-                      <p>{formatDate(event.endDateTime)}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-clock-history"></i>
-                    </div>
-
-                    <div>
-                      <small>End Time</small>
-                      <p>{formatTime(event.endDateTime)}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-building"></i>
-                    </div>
-
-                    <div>
-                      <small>Venue</small>
-                      <p>{event.venue}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-geo-alt"></i>
-                    </div>
-
-                    <div>
-                      <small>Location</small>
-                      <p>{event.location}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-tag"></i>
-                    </div>
-
-                    <div>
-                      <small>Category</small>
-                      <p>{event.categoryName}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <div className="col-md-6">
-
-                  <div className="event-detail-item">
-
-                    <div className="event-detail-icon">
-                      <i className="bi bi-people"></i>
-                    </div>
-
-                    <div>
-                      <small>Maximum Capacity</small>
-                      <p>
-  {event.maxCapacity} {event.maxCapacity === 1 ? 'Participant' : 'Participants'}
-</p>
-                    </div>
-
-                  </div>
-                </div>
-
+                ))}
               </div>
-
             </div>
-          </div>
 
-          {/* Booking and Availability */}
+          </div>
 
           <div className="col-lg-4">
 
@@ -450,7 +493,78 @@ useEffect(() => {
 
               <hr />
 
-              {!canBook ? (
+              {success && (
+                <div
+                  className="alert alert-success"
+                  role="status"
+                >
+                  <i className="bi bi-check-circle me-2"></i>
+                  {success}
+                </div>
+              )}
+
+              {bookingError && (
+                <div className="alert alert-danger">
+                  {bookingError}
+                </div>
+              )}
+
+              {refreshWarning && (
+                <div className="alert alert-warning">
+                  {refreshWarning}
+                </div>
+              )}
+
+              {booking && isParticipant ? (
+                <>
+                  {booking.status === 'Confirmed' ? (
+                    <div className="alert alert-success">
+                      <h6 className="fw-bold">
+                        <i className="bi bi-check-circle me-2"></i>
+                        Booking Confirmed
+                      </h6>
+
+                      <p className="mb-2">
+                        You have booked this event.
+                      </p>
+
+                      {booking.ticketCode && (
+                        <>
+                          <small>Ticket Code</small>
+
+                          <div className="fw-bold text-break">
+                            {booking.ticketCode}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="alert alert-warning">
+                      <h6 className="fw-bold">
+                        Waitlist Joined
+                      </h6>
+
+                      <p className="mb-1">
+                        You are on the waiting list.
+                      </p>
+
+                      {booking.waitlistPosition != null && (
+                        <strong>
+                          Position: {booking.waitlistPosition}
+                        </strong>
+                      )}
+                    </div>
+                  )}
+
+                  <Link
+                    to="/my-bookings"
+                    className="btn btn-eventhub w-100"
+                  >
+                    <i className="bi bi-ticket-perforated me-2"></i>
+                    View My Bookings
+                  </Link>
+                </>
+              ) : !canBook ? (
                 <div className="alert alert-secondary mb-0">
                   Booking is closed for this event.
                 </div>
@@ -486,22 +600,53 @@ useEffect(() => {
                         Please login as a participant.
                       </p>
                     </>
-                  ) : user?.role === 'Participant' ? (
+                  ) : isParticipant ? (
                     <>
+                      {bookingCheckError && (
+                        <div className="alert alert-danger">
+                          <p>{bookingCheckError}</p>
+
+                          <button
+                            type="button"
+                            className="btn btn-outline-danger btn-sm"
+                            disabled={bookingLoading}
+                            onClick={() => {
+                              setBookingLoading(true)
+                              setBookingRetry(
+                                previous => previous + 1
+                              )
+                            }}
+                          >
+                            Retry Booking Check
+                          </button>
+                        </div>
+                      )}
+
                       <button
                         type="button"
                         className="btn btn-eventhub w-100"
-                        disabled
+                        disabled={
+                          busy ||
+                          bookingLoading ||
+                          Boolean(bookingCheckError)
+                        }
+                        onClick={handleBooking}
                       >
                         <i className="bi bi-ticket-perforated me-2"></i>
 
-                        {isFull
-                          ? 'Join Waitlist'
-                          : 'Book Now'}
+                        {busy
+                          ? 'Processing...'
+                          : bookingLoading
+                            ? 'Checking booking...'
+                            : isFull
+                              ? 'Join Waitlist'
+                              : 'Book Now'}
                       </button>
 
                       <p className="text-secondary small text-center mt-3 mb-0">
-                        Booking functionality will be available soon.
+                        {isFull
+                          ? 'You will be notified if a seat becomes available.'
+                          : 'Book your seat to receive a confirmation ticket.'}
                       </p>
                     </>
                   ) : (
@@ -513,8 +658,8 @@ useEffect(() => {
               )}
 
             </div>
-
           </div>
+
         </div>
       </div>
     </section>
