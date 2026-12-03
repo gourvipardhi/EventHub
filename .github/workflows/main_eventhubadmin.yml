@@ -1,53 +1,102 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
 
-name: Build and deploy ASP.Net Core app to Azure Web App - eventhubadmin
+name: EventHub Azure CI-CD Pipeline
 
 on:
   push:
     branches:
-      - 'main'
+      - main
   workflow_dispatch:
+
+concurrency:
+  group: eventhub-production
+  cancel-in-progress: false
 
 jobs:
   build:
+    name: Build and Test EventHub
     runs-on: windows-latest
+
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up .NET Core
+      - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: '8.0.x'
 
-      - name: Build with dotnet
-        run: dotnet build --configuration Release
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+      - name: Restore backend dependencies
+        run: dotnet restore backend/EventHub.sln
 
-      - name: Upload artifact for deployment job
+      - name: Build backend
+        run: dotnet build backend/EventHub.sln --configuration Release --no-restore
+
+      - name: Run backend tests
+        run: dotnet test backend/EventHub.sln --configuration Release --no-build --verbosity normal
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build React frontend
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: /api
+        run: npm run build
+
+      - name: Copy frontend to backend wwwroot
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "backend/EventHub.API/wwwroot"
+          Copy-Item -Path "frontend/dist/*" -Destination "backend/EventHub.API/wwwroot" -Recurse -Force
+
+      - name: Publish EventHub application
+        run: dotnet publish backend/EventHub.API/EventHub.API.csproj --configuration Release --output publish
+
+      - name: Verify published application
+        shell: pwsh
+        run: |
+          if (!(Test-Path "publish/EventHub.API.dll")) {
+            throw "Backend publish failed."
+          }
+          if (!(Test-Path "publish/wwwroot/index.html")) {
+            throw "Frontend publish failed."
+          }
+          Write-Host "EventHub backend and frontend verified."
+
+      - name: Upload deployment artifact
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          name: eventhub-app
+          path: publish
+          if-no-files-found: error
 
   deploy:
+    name: Deploy EventHub to Azure
     runs-on: windows-latest
     needs: build
+
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
+      id-token: write
+      contents: read
 
     steps:
-      - name: Download artifact from build job
+      - name: Download deployment artifact
         uses: actions/download-artifact@v4
         with:
-          name: .net-app
-      
+          name: eventhub-app
+          path: publish
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -61,5 +110,4 @@ jobs:
         with:
           app-name: 'eventhubadmin'
           slot-name: 'Production'
-          package: .
-          
+          package: publish
