@@ -1,6 +1,5 @@
-
-using System.Net;
-using System.Net.Mail;
+using System.Net.Http;
+using System.Net.Http.Json;
 using EventHub.API.Services.Interfaces;
 
 namespace EventHub.API.Services.Implementations;
@@ -8,6 +7,11 @@ namespace EventHub.API.Services.Implementations;
 public class EmailService : IEmailService
 {
     private readonly IConfiguration _configuration;
+
+    private static readonly HttpClient Client = new()
+    {
+        Timeout = TimeSpan.FromSeconds(30)
+    };
 
     public EmailService(IConfiguration configuration)
     {
@@ -19,46 +23,54 @@ public class EmailService : IEmailService
         string subject,
         string htmlBody)
     {
-        var host = _configuration["Email:Host"];
+        var apiKey = _configuration["Email:BrevoApiKey"];
         var senderEmail = _configuration["Email:SenderEmail"];
-        var username = _configuration["Email:Username"];
-        var password = _configuration["Email:Password"];
-
         var senderName = _configuration["Email:SenderName"]
             ?? "EventHub";
 
-        var port = int.TryParse(
-            _configuration["Email:Port"],
-            out var configuredPort)
-            ? configuredPort : 587;
-
-        if (string.IsNullOrWhiteSpace(host) ||
-            string.IsNullOrWhiteSpace(senderEmail) ||
-            string.IsNullOrWhiteSpace(username) ||
-            string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(apiKey) ||
+            string.IsNullOrWhiteSpace(senderEmail))
         {
             throw new InvalidOperationException(
-                "Email service is not configured.");
+                "Brevo email service is not configured.");
         }
 
-        using var message = new MailMessage
+        var payload = new
         {
-            From = new MailAddress(senderEmail, senderName),
-            Subject = subject,
-            Body = htmlBody,
-            IsBodyHtml = true
+            sender = new
+            {
+                name = senderName,
+                email = senderEmail
+            },
+            to = new[]
+            {
+                new
+                {
+                    email = toEmail
+                }
+            },
+            subject = subject,
+            htmlContent = htmlBody
         };
 
-        message.To.Add(toEmail);
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "https://api.brevo.com/v3/smtp/email");
 
-        using var client = new SmtpClient(host, port)
+        request.Headers.Add("api-key", apiKey);
+
+        request.Headers.Accept.ParseAdd(
+            "application/json");
+
+        request.Content = JsonContent.Create(payload);
+
+        using var response = await Client.SendAsync(request);
+
+        if (!response.IsSuccessStatusCode)
         {
-            EnableSsl = true,
-            UseDefaultCredentials = false,
-            Credentials = new NetworkCredential(
-                username, password)
-        };
-
-        await client.SendMailAsync(message);
+            throw new HttpRequestException(
+                $"Brevo email sending failed. HTTP status: " +
+                $"{(int)response.StatusCode}");
+        }
     }
 }

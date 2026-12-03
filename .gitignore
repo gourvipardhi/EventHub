@@ -68,3 +68,19 @@ pnpm-debug.log*
 Thumbs.db
 [Dd]esktop.ini
 .DS_Store
+# Azure deployment artifacts
+/publish/
+/publish-x86/
+/EventHub-Deploy*.zip
+
+# Azure diagnostic logs
+/EventHub-*Logs*.zip
+/EventHub-*Logs*/
+
+# Generated React production build
+/backend/EventHub.API/wwwroot/
+
+# Sensitive files
+.env.production
+*.pfx
+*.pem

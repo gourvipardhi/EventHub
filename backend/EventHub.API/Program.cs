@@ -1,4 +1,4 @@
-using EventHub.API.Services.BackgroundServices;
+﻿using EventHub.API.Services.BackgroundServices;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
@@ -255,11 +255,17 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
+
